@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shulkers Revamped — Developer API Documentation</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Pixel Display + Clean Sans + Monospace -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        pixel: ['"Silkscreen"', 'monospace'],
+                        sans: ['"Inter"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#050608',
+                        cyanCore: '#28a7ff',
+                        cyanDeep: '#0d4f9e',
+                        cyanGlow: '#1e90ff',
+                        panelBg: '#090d14',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #030406;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+
+        /* Main Glowing Cyan Border Frame */
+        .main-cyan-frame {
+            border: 2px solid #28a7ff;
+            box-shadow:
+                0 0 28px rgba(30, 144, 255, 0.22),
+                inset 0 0 28px rgba(30, 144, 255, 0.08);
+            background: radial-gradient(circle at 50% 0%, rgba(18, 68, 130, 0.16) 0%, rgba(3, 4, 6, 0.98) 45%);
+        }
+
+        /* Showcase / Card Glow matching the banner's bottom preview boxes */
+        .cyan-card {
+            background: linear-gradient(180deg, rgba(11, 18, 30, 0.92) 0%, rgba(7, 10, 16, 0.96) 100%);
+            border: 1px solid rgba(40, 167, 255, 0.45);
+            box-shadow: 0 0 20px rgba(30, 144, 255, 0.08);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+        }
+
+        .cyan-card:hover {
+            border-color: #28a7ff;
+            box-shadow: 0 0 25px rgba(40, 167, 255, 0.22);
+        }
+
+        /* Radial Spotlight behind Pixel Icons */
+        .icon-radial-glow {
+            background: radial-gradient(circle, rgba(30, 144, 255, 0.22) 0%, rgba(10, 37, 64, 0.08) 55%, transparent 75%);
+        }
+
+        /* Subtle Horizontal Divider matching banner */
+        .cyan-divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent 0%, rgba(40, 167, 255, 0.55) 50%, transparent 100%);
+        }
+
+        /* Floating Pixel Particles */
+        .pixel-particle {
+            position: absolute;
+            pointer-events: none;
+            image-rendering: pixelated;
+            animation: floatPixel 6s ease-in-out infinite alternate;
+        }
+
+        @keyframes floatPixel {
+            0% { transform: translateY(0px); opacity: 0.45; }
+            100% { transform: translateY(-8px); opacity: 0.9; }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #030406;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #133b6e;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #28a7ff;
+        }
+
+        /* Syntax Highlighting Colors */
+        .tok-kw { color: #56b6ff; font-weight: 500; }
+        .tok-type { color: #7dd3fc; }
+        .tok-str { color: #86efac; }
+        .tok-num { color: #fcd34d; }
+        .tok-cmt { color: #64748b; font-style: italic; }
+        .tok-fn { color: #e0f2fe; }
+        .tok-ann { color: #c084fc; }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-cyanCore/30 selection:text-white relative">
+
+    <!-- Top Floating Pixel Particles -->
+    <div id="top-particles" class="pointer-events-none absolute inset-x-0 top-0 h-56 overflow-hidden z-0"></div>
+
+    <!-- Toast Notification for Copy Feedback -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-lg bg-[#091526] border border-cyanCore text-cyan-200 shadow-[0_0_20px_rgba(40,167,255,0.4)] font-mono text-xs">
+            <svg class="w-4 h-4 text-cyanCore shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span id="toast-message">Copied to clipboard!</span>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="relative z-10 max-w-6xl mx-auto px-3 sm:px-6 pt-8 sm:pt-12 pb-16">
+
+        <!-- Main Cyan-Bordered Content Frame -->
+        <main class="main-cyan-frame rounded-md pt-8 sm:pt-12 pb-12 px-4 sm:px-8 md:px-12">
+
+            <!-- Hero Intro, Drop-In Logo Slot & Version Badges -->
+            <section class="text-center max-w-3xl mx-auto">
+                <div class="flex justify-center mb-6">
+                    <div id="logo-slot-wrapper" class="relative inline-flex flex-col items-center justify-center min-w-[260px] sm:min-w-[340px] min-h-[88px] sm:min-h-[108px] px-6 py-3 rounded-lg border border-dashed border-cyanCore/45 bg-transparent transition-colors hover:border-cyanCore/80">
+                        <img
+                            id="brand-logo"
+                            src="logo.png"
+                            alt="Shulkers Revamped Logo"
+                            class="hidden max-h-24 sm:max-h-28 w-auto object-contain select-none drop-shadow-[0_0_16px_rgba(40,167,255,0.35)]"
+                            onload="this.classList.remove('hidden'); document.getElementById('logo-placeholder-hint').classList.add('hidden'); document.getElementById('logo-slot-wrapper').classList.remove('border', 'border-dashed', 'border-cyanCore/45');"
+                            onerror="this.classList.add('hidden');"
+                        />
+                        <div id="logo-placeholder-hint" class="flex flex-col items-center gap-1 text-center pointer-events-none">
+                            <span class="font-pixel text-[11px] sm:text-xs text-cyan-400/80 tracking-wider uppercase">
+                                [ Logo Slot ]
+                            </span>
+                            <span class="font-mono text-[11px] text-slate-500">
+                                Set &lt;img id="brand-logo" src="..."&gt;
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="font-pixel text-xs sm:text-sm text-cyan-300 tracking-wide mb-2">
+                    Developer API Documentation &amp; Examples
+                </p>
+                <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-8">
+                    Programmatically create, inspect, modify, and preview custom Shulker Box <code class="text-cyan-300 font-mono text-xs sm:text-sm bg-cyan-950/50 px-1.5 py-0.5 rounded border border-cyan-800/60">ItemStack</code>s and placed world blocks on <strong class="text-white font-semibold">Minecraft 1.8.8</strong> via <code class="text-cyan-300 font-mono text-xs sm:text-sm bg-cyan-950/50 px-1.5 py-0.5 rounded border border-cyan-800/60">gg.shulkers.shulkers.api.ShulkersAPI</code> and listen to custom Bukkit events in <code class="text-cyan-300 font-mono text-xs sm:text-sm bg-cyan-950/50 px-1.5 py-0.5 rounded border border-cyan-800/60">gg.shulkers.shulkers.api.events</code>.
+                </p>
+            </section>
+
+            <div class="cyan-divider my-6"></div>
+
+            <!-- Interactive Filter & Search Controls -->
+            <section aria-label="API Navigation and Search" class="sticky top-3 z-30 bg-[#060911]/95 backdrop-blur-md border border-cyanCore/50 rounded-lg p-3 sm:p-4 shadow-[0_8px_30px_rgba(0,0,0,0.85)] mb-10">
+                <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+                    <!-- Search Input -->
+                    <div class="relative flex-1">
+                        <svg class="w-4 h-4 text-cyanCore absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"></path>
+                        </svg>
+                        <input
+                            id="api-search"
+                            type="text"
+                            placeholder="Search methods or events (e.g. createShulkerBox, addItem, ShulkerBoxOpenEvent, previousColor)..."
+                            class="w-full pl-10 pr-9 py-2.5 rounded-md bg-[#0a101b] border border-cyan-800/80 text-sm text-white placeholder-slate-500 font-mono focus:outline-none focus:border-cyanCore focus:ring-1 focus:ring-cyanCore transition"
+                        />
+                        <button id="clear-search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-mono">
+                            ESC
+                        </button>
+                    </div>
+
+                    <!-- Category Filter Tabs -->
+                    <div class="flex flex-wrap gap-1.5 sm:gap-2" role="tablist">
+                        <button data-filter="all" class="filter-btn active px-3 py-2 rounded-md font-pixel text-[11px] border border-cyanCore bg-cyanCore/20 text-white transition cursor-pointer">
+                            All (31)
+                        </button>
+                        <button data-filter="creation" class="filter-btn px-3 py-2 rounded-md font-pixel text-[11px] border border-cyan-900/80 bg-[#0a101b] text-slate-300 hover:border-cyanCore/60 transition cursor-pointer">
+                            Creation &amp; Checks
+                        </button>
+                        <button data-filter="itemstack" class="filter-btn px-3 py-2 rounded-md font-pixel text-[11px] border border-cyan-900/80 bg-[#0a101b] text-slate-300 hover:border-cyanCore/60 transition cursor-pointer">
+                            ItemStack API
+                        </button>
+                        <button data-filter="block" class="filter-btn px-3 py-2 rounded-md font-pixel text-[11px] border border-cyan-900/80 bg-[#0a101b] text-slate-300 hover:border-cyanCore/60 transition cursor-pointer">
+                            Placed Block API
+                        </button>
+                        <button data-filter="events" class="filter-btn px-3 py-2 rounded-md font-pixel text-[11px] border border-cyan-900/80 bg-[#0a101b] text-slate-300 hover:border-cyanCore/60 transition cursor-pointer">
+                            Events (6)
+                        </button>
+                        <button data-filter="setup" class="filter-btn px-3 py-2 rounded-md font-pixel text-[11px] border border-cyan-900/80 bg-[#0a101b] text-slate-300 hover:border-cyanCore/60 transition cursor-pointer">
+                            Examples
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 1: GETTING STARTED & PLUGIN SETUP -->
+            <section id="section-setup" data-section="setup" class="mb-12">
+                <div class="flex items-center gap-4 mb-6">
+                    <div class="icon-radial-glow p-3 rounded-xl shrink-0">
+                        <svg class="w-11 h-11" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style="image-rendering: pixelated;">
+                            <rect x="6" y="4" width="20" height="9" fill="#28a7ff"/>
+                            <rect x="6" y="4" width="20" height="2" fill="#7dd3fc"/>
+                            <rect x="6" y="11" width="20" height="2" fill="#0d4f9e"/>
+                            <rect x="6" y="18" width="20" height="10" fill="#1d74d8"/>
+                            <rect x="6" y="26" width="20" height="2" fill="#092c5c"/>
+                            <rect x="12" y="13" width="8" height="5" fill="#fde047"/>
+                            <rect x="14" y="14" width="4" height="3" fill="#ffffff"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="font-pixel text-lg sm:text-xl text-white drop-shadow-[0_2px_0_#0d4f9e]">
+                            1. Getting Started &amp; Setup
+                        </h2>
+                        <p class="text-slate-400 text-xs sm:text-sm mt-0.5">
+                            Configure your <code class="text-cyan-300 font-mono">plugin.yml</code> and build dependency before calling <code class="text-cyan-300 font-mono">ShulkersAPI</code> or registering event listeners.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="cyan-card rounded-lg p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="font-pixel text-xs text-cyan-300">plugin.yml Configuration</span>
+                                <button onclick="copyCode('code-plugin-yml', this)" class="px-2.5 py-1 rounded bg-[#0c1a2e] hover:bg-cyanCore/20 border border-cyanCore/50 text-cyan-200 font-mono text-xs transition cursor-pointer">
+                                    Copy
+                                </button>
+                            </div>
+                            <p class="text-slate-400 text-xs mb-3 leading-relaxed">
+                                Add <code class="text-cyan-300 font-mono">Shulkers</code> to <code class="text-slate-200 font-mono">depend</code> (or <code class="text-slate-200 font-mono">softdepend</code>) so the plugin registry is initialized before your plugin calls API methods or registers listeners.
+                            </p>
+                        </div>
+                        <pre id="code-plugin-yml" class="bg-[#04060a] border border-cyan-950 rounded-md p-3.5 font-mono text-xs text-slate-200 overflow-x-auto leading-relaxed"><code><span class="tok-kw">name:</span> YourPlugin
+<span class="tok-kw">version:</span> <span class="tok-num">1.0.0</span>
+<span class="tok-kw">main:</span> com.example.yourplugin.YourPlugin
+<span class="tok-cmt"># Required so Shulkers loads first (also requires DisplayEntities)</span>
+<span class="tok-kw">depend:</span> [Shulkers]</code></pre>
+                    </div>
+
+                    <div class="cyan-card rounded-lg p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="font-pixel text-xs text-cyan-300">API &amp; Event Notes</span>
+                                <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-700/50 text-cyan-300 font-mono text-[11px]">
+                                    1.8.8 NMS-Backed
+                                </span>
+                            </div>
+                            <ul class="space-y-2.5 text-xs sm:text-sm text-slate-300">
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-cyanCore font-bold mt-0.5">▪</span>
+                                    <span><strong class="text-white">Static Access Only:</strong> <code class="text-cyan-300 font-mono">ShulkersAPI</code> cannot be instantiated (<code class="text-slate-400 font-mono">UnsupportedOperationException</code>). Call all methods statically.</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-cyanCore font-bold mt-0.5">▪</span>
+                                    <span><strong class="text-white">Custom Bukkit Events:</strong> Hook into <code class="text-cyan-300 font-mono">gg.shulkers.shulkers.api.events.*</code> using standard <code class="text-slate-300 font-mono">@EventHandler</code> listeners. <code class="text-cyan-300 font-mono">ShulkerBoxOpenEvent</code>, <code class="text-cyan-300 font-mono">ShulkerBoxCraftEvent</code>, and <code class="text-cyan-300 font-mono">ShulkerBoxDyeEvent</code> implement <code class="text-slate-300 font-mono">Cancellable</code>.</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-cyanCore font-bold mt-0.5">▪</span>
+                                    <span><strong class="text-white">Server Dependency:</strong> Ensure both <strong class="text-white">Shulkers Revamped</strong> and <strong class="text-white">DisplayEntities</strong> (1.8.8) are installed in <code class="text-cyan-300 font-mono">/plugins</code>.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 2: PRACTICAL COPY-PASTE CODE EXAMPLES -->
+            <section id="section-examples" data-section="setup" class="mb-12">
+                <div class="flex items-center gap-4 mb-6">
+                    <div class="icon-radial-glow p-3 rounded-xl shrink-0">
+                        <svg class="w-11 h-11" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style="image-rendering: pixelated;">
+                            <rect x="8" y="6" width="16" height="20" rx="2" fill="#0d4f9e"/>
+                            <rect x="6" y="9" width="20" height="14" rx="2" fill="#28a7ff"/>
+                            <rect x="9" y="10" width="14" height="12" fill="#081a36"/>
+                            <path d="M13 13L10 16L13 19M19 13L22 16L19 19M17 12L15 20" stroke="#62c5ff" stroke-width="2" stroke-linecap="square"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="font-pixel text-lg sm:text-xl text-white drop-shadow-[0_2px_0_#0d4f9e]">
+                            2. Practical Usage Examples
+                        </h2>
+                        <p class="text-slate-400 text-xs sm:text-sm mt-0.5">
+                            Ready-to-use Bukkit 1.8.8 snippets demonstrating ItemStacks, placed blocks, previews, and custom events.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="cyan-card rounded-lg overflow-hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-[#070b13] border-b border-cyan-900/70 px-4 py-3">
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="switchExample(0)" id="ex-tab-0" class="ex-tab px-3 py-1.5 rounded font-pixel text-[11px] bg-cyanCore/20 border border-cyanCore text-white cursor-pointer">
+                                Example 1: Create &amp; Populate ItemStack
+                            </button>
+                            <button onclick="switchExample(1)" id="ex-tab-1" class="ex-tab px-3 py-1.5 rounded font-pixel text-[11px] bg-[#0a101b] border border-cyan-900/70 text-slate-400 hover:text-white cursor-pointer">
+                                Example 2: Placed Block Management
+                            </button>
+                            <button onclick="switchExample(2)" id="ex-tab-2" class="ex-tab px-3 py-1.5 rounded font-pixel text-[11px] bg-[#0a101b] border border-cyan-900/70 text-slate-400 hover:text-white cursor-pointer">
+                                Example 3: Right-Click Preview
+                            </button>
+                            <button onclick="switchExample(3)" id="ex-tab-3" class="ex-tab px-3 py-1.5 rounded font-pixel text-[11px] bg-[#0a101b] border border-cyan-900/70 text-slate-400 hover:text-white cursor-pointer">
+                                Example 4: Listening to Custom Events
+                            </button>
+                        </div>
+                        <button onclick="copyActiveExample(this)" class="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#0c1a2e] hover:bg-cyanCore/25 border border-cyanCore/60 text-cyan-200 font-mono text-xs transition cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 0 012-2h8a2 0 012 2v2m-6 12h8a2 0 002-2v-8a2 0 00-2-2h-8a2 0 00-2 2v8a2 0 002 2z"></path>
+                            </svg>
+                            <span>Copy Snippet</span>
+                        </button>
+                    </div>
+
+                    <!-- Example 1 Content -->
+                    <div id="ex-panel-0" class="ex-panel p-4 sm:p-5">
+                        <p class="text-xs sm:text-sm text-slate-300 mb-3">
+                            Create a colored <strong class="text-cyan-300">Light Blue Shulker Box</strong> pre-filled with starter kit items, safely insert overflow-checked stacks via <code class="text-cyan-300 font-mono">addItem</code>, and give it to a player.
+                        </p>
+                        <pre id="ex-code-0" class="bg-[#04060a] border border-cyan-950 rounded-md p-4 font-mono text-xs sm:text-[13px] text-slate-200 overflow-x-auto leading-relaxed"><code><span class="tok-kw">import</span> gg.shulkers.shulkers.api.ShulkersAPI;
+<span class="tok-kw">import</span> org.bukkit.DyeColor;
+<span class="tok-kw">import</span> org.bukkit.Material;
+<span class="tok-kw">import</span> org.bukkit.entity.Player;
+<span class="tok-kw">import</span> org.bukkit.inventory.ItemStack;
+
+<span class="tok-kw">public void</span> <span class="tok-fn">giveStarterShulker</span>(<span class="tok-type">Player</span> player) {
+    <span class="tok-cmt">// 1. Prepare initial 27-slot contents array (null creates an empty box)</span>
+    <span class="tok-type">ItemStack</span>[] starterItems = <span class="tok-kw">new</span> <span class="tok-type">ItemStack</span>[<span class="tok-num">27</span>];
+    starterItems[<span class="tok-num">0</span>] = <span class="tok-kw">new</span> <span class="tok-type">ItemStack</span>(<span class="tok-type">Material</span>.DIAMOND_SWORD, <span class="tok-num">1</span>);
+    starterItems[<span class="tok-num">1</span>] = <span class="tok-kw">new</span> <span class="tok-type">ItemStack</span>(<span class="tok-type">Material</span>.GOLDEN_APPLE, <span class="tok-num">16</span>);
+
+    <span class="tok-cmt">// 2. Create a Light Blue Shulker Box with automatic tooltip lore</span>
+    <span class="tok-type">ItemStack</span> shulkerBox = <span class="tok-type">ShulkersAPI</span>.<span class="tok-fn">createShulkerBox</span>(starterItems, <span class="tok-type">DyeColor</span>.LIGHT_BLUE);
+
+    <span class="tok-cmt">// 3. Add extra items dynamically (merges similar stacks first)</span>
+    <span class="tok-type">ItemStack</span>[] overflow = <span class="tok-type">ShulkersAPI</span>.<span class="tok-fn">addItem</span>(shulkerBox, <span class="tok-kw">new</span> <span class="tok-type">ItemStack</span>(<span class="tok-type">Material</span>.COOKED_BEEF, <span class="tok-num">64</span>));
+    <span class="tok-kw">if</span> (overflow.length &gt; <span class="tok-num">0</span>) {
+        player.<span class="tok-fn">sendMessage</span>(<span class="tok-str">"§cShulker Box was full! Could not fit: "</span> + overflow[<span class="tok-num">0</span>].<span class="tok-fn">getAmount</span>());
+    }
+
+    <span class="tok-cmt">// 4. Give the Shulker Box ItemStack to the player</span>
+    player.<span class="tok-fn">getInventory</span>().<span class="tok-fn">addItem</span>(shulkerBox);
+}</code></pre>
+                    </div>
+
+                    <!-- Example 2 Content -->
+                    <div id="ex-panel-1" class="ex-panel hidden p-4 sm:p-5">
+                        <p class="text-xs sm:text-sm text-slate-300 mb-3">
+                            Verify whether a block at world coordinates is a placed Shulker Box using <code class="text-cyan-300 font-mono">isShulkerBoxBlock</code>, check for diamonds, and extract or deposit items.
+                        </p>
+                        <pre id="ex-code-1" class="bg-[#04060a] border border-cyan-950 rounded-md p-4 font-mono text-xs sm:text-[13px] text-slate-200 overflow-x-auto leading-relaxed"><code><span class="tok-kw">import</span> gg.shulkers.shulkers.api.ShulkersAPI;
+<span class="tok-kw">import</span> org.bukkit.Material;
+<span class="tok-kw">import</span> org.bukkit.World;
+<span class="tok-kw">import</span> org.bukkit.block.Block;
+<span class="tok-kw">import</span> org.bukkit.inventory.ItemStack;
+
+<span class="tok-kw">public void</span> <span class="tok-fn">processPlacedShulker</span>(<span class="tok-type">Block</span> block) {
+    <span class="tok-type">World</span> world = block.<span class="tok-fn">getWorld</span>();
+    <span class="tok-kw">int</span> x = block.<span class="tok-fn">getX</span>(), y = block.<span class="tok-fn">getY</span>(), z = block.<span class="tok-fn">getZ</span>();
+
+    <span class="tok-cmt">// 1. Confirm a Shulker Box entity is registered at these coordinates</span>
+    <span class="tok-kw">if</span> (!<span class="tok-type">ShulkersAPI</span>.<span class="tok-fn">isShulkerBoxBlock</span>(world, x, y, z)) {
+        <span class="tok-kw">return</span>;
+    }
+
+    <span class="tok-cmt">// 2. Check if the placed Shulker Box contains any diamonds</span>
+    <span class="tok-kw">if</span> (<span class="tok-type">ShulkersAPI</span>.<span class="tok-fn">contains</span>(world, x, y, z, <span class="tok-type">Material</span>.DIAMOND)) {
+        <span class="tok-cmt">// Remove up to 5 diamonds from the placed block</span>
+        <span class="tok-type">ItemStack</span>[] unremoved = <span class="tok-type">ShulkersAPI</span>.<span class="tok-fn">removeItem</span>(world, x, y, z, <span class="tok-kw">new</span> <span class="tok-type">ItemStack</span>(<span class="tok-type">Material</span>.DIAMOND, <span class="tok-num">5</span>));
+
+        <span class="tok-cmt">// Deposit an emerald block into the placed Shulker Box</span>
+        <span class="tok-type">ShulkersAPI</span>.<span class="tok-fn">addItem</span>(world, x, y, z, <span class="tok-kw">new</span> <span class="tok-type">ItemStack</span>(<span class="tok-type">Material</span>.EMERALD_BLOCK, <span class="tok-num">1</span>));
+    }
+}</code></pre>
+                    </div>
+
+                    <!-- Example 3 Content -->
+                    <div id="ex-panel-2" class="ex-panel hidden p-4 sm:p-5">
+                        <p class="text-xs sm:text-sm text-slate-300 mb-3">
+                            Listen for <code class="text-cyan-300 font-mono">PlayerInteractEvent</code> when a player right-clicks air holding a Shulker Box, validate it with <code class="text-cyan-300 font-mono">isShulkerBoxItemStack</code>, and open a read-only preview GUI.
+                        </p>
+                        <pre id="ex-code-2" class="bg-[#04060a] border border-cyan-950 rounded-md p-4 font-mono text-xs sm:text-[13px] text-slate-200 overflow-x-auto leading-relaxed"><code><span class="tok-kw">import</span> gg.shulkers.shulkers.api.ShulkersAPI;
+<span class="tok-kw">import</span> org.bukkit.entity.Player;
+<span class="tok-kw">import</span> org.bukkit.event.EventHandler;
+<span class="tok-kw">import</span> org.bukkit.event.Listener;
+<span class="tok-kw">import</span> org.bukkit.event.block.Action;
+<span class="tok-kw">import</span> org.bukkit.event.player.PlayerInteractEvent;
+<span class="tok-kw">import</span> org.bukkit.inventory.ItemStack;
+
+<span class="tok-kw">public class</span> <span class="tok-type">ShulkerPreviewListener</span> <span class="tok-kw">implements</span> <span class="tok-type">Listener</span> {
+
+    <span class="tok-ann">@EventHandler</span>
+    <span class="tok-kw">public void</span> <span class="tok-fn">onAirRightClick</span>(<span class="tok-type">PlayerInteractEvent</span> event) {
+        <span class="tok-kw">if</span> (event.<span class="tok-fn">getAction</span>() != <span class="tok-type">Action</span>.RIGHT_CLICK_AIR) <span class="tok-kw">return</span>;
+
+        <span class="tok-type">Player</span> player = event.<span class="tok-fn">getPlayer</span>();
+        <span class="tok-type">ItemStack</span> handItem = player.<span class="tok-fn">getItemInHand</span>();
+
+        <span class="tok-cmt">// Validate that the held item is a Shulker Box ItemStack</span>
+        <span class="tok-kw">if</span> (<span class="tok-type">ShulkersAPI</span>.<span class="tok-fn">isShulkerBoxItemStack</span>(handItem)) {
+            event.<span class="tok-fn">setCancelled</span>(<span class="tok-kw">true</span>);
+            <span class="tok-cmt">// Opens the 27-slot "[DisplayName] §r§8| Preview" GUI</span>
+            <span class="tok-type">ShulkersAPI</span>.<span class="tok-fn">preview</span>(handItem, player);
+        }
+    }
+}</code></pre>
+                    </div>
+
+                    <!-- Example 4 Content: Custom Events -->
+                    <div id="ex-panel-3" class="ex-panel hidden p-4 sm:p-5">
+                        <p class="text-xs sm:text-sm text-slate-300 mb-3">
+                            Handle placed box open/close events, inventory view events, crafting, and color dyeing using the <code class="text-cyan-300 font-mono">gg.shulkers.shulkers.api.events</code> classes.
+                        </p>
+                        <pre id="ex-code-3" class="bg-[#04060a] border border-cyan-950 rounded-md p-4 font-mono text-xs sm:text-[13px] text-slate-200 overflow-x-auto leading-relaxed"><code><span class="tok-kw">import</span> gg.shulkers.shulkers.api.events.ShulkerBoxCloseEvent;
+<span class="tok-kw">import</span> gg.shulkers.shulkers.api.events.ShulkerBoxCraftEvent;
+<span class="tok-kw">import</span> gg.shulkers.shulkers.api.events.ShulkerBoxDyeEvent;
+<span class="tok-kw">import</span> gg.shulkers.shulkers.api.events.ShulkerBoxInventoryCloseEvent;
+<span class="tok-kw">import</span> gg.shulkers.shulkers.api.events.ShulkerBoxInventoryOpenEvent;
+<span class="tok-kw">import</span> gg.shulkers.shulkers.api.events.ShulkerBoxOpenEvent;
+<span class="tok-kw">import</span> org.bukkit.event.EventHandler;
+<span class="tok-kw">import</span> org.bukkit.event.Listener;
+
+<span class="tok-kw">public class</span> <span class="tok-type">CustomShulkerListener</span> <span class="tok-kw">implements</span> <span class="tok-type">Listener</span> {
+
+    <span class="tok-ann">@EventHandler</span>
+    <span class="tok-kw">public void</span> <span class="tok-fn">onShulkerOpen</span>(<span class="tok-type">ShulkerBoxOpenEvent</span> event) {
+        <span class="tok-kw">if</span> (!event.<span class="tok-fn">getPlayer</span>().<span class="tok-fn">hasPermission</span>(<span class="tok-str">"shulkers.open"</span>)) {
+            event.<span class="tok-fn">setCancelled</span>(<span class="tok-kw">true</span>);
+        }
+    }
+
+    <span class="tok-ann">@EventHandler</span>
+    <span class="tok-kw">public void</span> <span class="tok-fn">onShulkerClose</span>(<span class="tok-type">ShulkerBoxCloseEvent</span> event) {
+        event.<span class="tok-fn">getPlayer</span>().<span class="tok-fn">sendMessage</span>(<span class="tok-str">"§7Closed shulker at "</span> + event.<span class="tok-fn">getBlockX</span>() + <span class="tok-str">", "</span> + event.<span class="tok-fn">getBlockY</span>() + <span class="tok-str">", "</span> + event.<span class="tok-fn">getBlockZ</span>());
+    }
+
+    <span class="tok-ann">@EventHandler</span>
+    <span class="tok-kw">public void</span> <span class="tok-fn">onInventoryOpen</span>(<span class="tok-type">ShulkerBoxInventoryOpenEvent</span> event) {
+        <span class="tok-cmt">// Inspect event.getPlayer() and event.getInventory()</span>
+    }
+
+    <span class="tok-ann">@EventHandler</span>
+    <span class="tok-kw">public void</span> <span class="tok-fn">onInventoryClose</span>(<span class="tok-type">ShulkerBoxInventoryCloseEvent</span> event) {
+        <span class="tok-cmt">// Inspect event.getPlayer() and event.getInventory()</span>
+    }
+
+    <span class="tok-ann">@EventHandler</span>
+    <span class="tok-kw">public void</span> <span class="tok-fn">onCraft</span>(<span class="tok-type">ShulkerBoxCraftEvent</span> event) {
+        <span class="tok-cmt">// Modify or cancel crafting via event.setResult(...) or event.setCancelled(true)</span>
+    }
+
+    <span class="tok-ann">@EventHandler</span>
+    <span class="tok-kw">public void</span> <span class="tok-fn">onDye</span>(<span class="tok-type">ShulkerBoxDyeEvent</span> event) {
+        <span class="tok-cmt">// Read event.getPreviousColor() and event.getNewColor()</span>
+    }
+}</code></pre>
+                    </div>
+                </div>
+            </section>
+
+            <div class="cyan-divider my-8"></div>
+
+            <!-- SECTION 3: COMPLETE API REFERENCE -->
+            <section id="section-reference">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+                    <div>
+                        <h2 class="font-pixel text-lg sm:text-xl text-white drop-shadow-[0_2px_0_#0d4f9e]">
+                            3. Complete API &amp; Event Reference
+                        </h2>
+                        <p class="text-slate-400 text-xs sm:text-sm mt-0.5">
+                            25 public static methods in <code class="text-cyan-300 font-mono">gg.shulkers.shulkers.api.ShulkersAPI</code> and 6 custom events in <code class="text-cyan-300 font-mono">gg.shulkers.shulkers.api.events</code>
+                        </p>
+                    </div>
+                    <span id="visible-count" class="font-mono text-xs text-cyan-300 bg-[#0a192f] border border-cyan-800/70 px-3 py-1 rounded self-start sm:self-auto">
+                        Showing 31 entries
+                    </span>
+                </div>
+
+                <!-- Empty Search State -->
+                <div id="empty-state" class="hidden cyan-card rounded-lg p-10 text-center my-6">
+                    <p class="font-pixel text-sm text-cyan-300 mb-2">No matching methods or events found</p>
+                    <p class="text-slate-400 text-xs mb-4">Try searching for <code class="text-white font-mono">createShulkerBox</code>, <code class="text-white font-mono">addItem</code>, <code class="text-white font-mono">ShulkerBoxOpenEvent</code>, or <code class="text-white font-mono">previousColor</code>.</p>
+                    <button onclick="resetFilters()" class="px-4 py-2 rounded bg-cyanCore/20 border border-cyanCore text-cyan-200 font-pixel text-xs hover:bg-cyanCore/30 transition cursor-pointer">
+                        Reset Filters
+                    </button>
+                </div>
+
+                <!-- Dynamic Method & Event Categories Container -->
+                <div id="api-categories" class="space-y-10"></div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Bottom Floating Pixel Particles -->
+    <div id="bottom-particles" class="pointer-events-none fixed inset-x-0 bottom-0 h-32 overflow-hidden z-0"></div>
+
+    <script>
+        const API_CATEGORIES = [
+            {
+                id: 'creation',
+                title: 'Creation & Validation',
+                subtitle: 'Factory creation and type/coordinate verification for Shulker Box ItemStacks and placed blocks.',
+                methods: [
+                    {
+                        name: 'createShulkerBox',
+                        returnType: 'ItemStack',
+                        signature: 'public static ItemStack createShulkerBox(ItemStack[] contents, DyeColor color)',
+                        description: 'Creates a new Shulker Box ItemStack with the specified contents and dye color. Automatically applies NBT data and generates the item lore tooltip when contents are provided.',
+                        params: [
+                            { name: 'contents', type: 'ItemStack[]', desc: 'Initial contents of the Shulker Box (up to 27 items), or null for an empty box.' },
+                            { name: 'color', type: 'DyeColor', desc: 'The Bukkit DyeColor determining the Shulker Box texture/color.' }
+                        ],
+                        returns: 'The newly created Shulker Box ItemStack.',
+                        note: 'Passing null for contents creates a clean empty Shulker Box without calling setContents.'
+                    },
+                    {
+                        name: 'isShulkerBoxItemStack',
+                        returnType: 'boolean',
+                        signature: 'public static boolean isShulkerBoxItemStack(ItemStack itemStack)',
+                        description: 'Checks whether the specified ItemStack is a valid Shulker Box item (Material.SKULL_ITEM with the "minecraft:shulker_box" NBT tag).',
+                        params: [
+                            { name: 'itemStack', type: 'ItemStack', desc: 'The ItemStack to check.' }
+                        ],
+                        returns: 'true if the ItemStack is a Shulker Box, otherwise false (including if null).'
+                    },
+                    {
+                        name: 'isShulkerBoxBlock',
+                        returnType: 'boolean',
+                        signature: 'public static boolean isShulkerBoxBlock(World world, int blockX, int blockY, int blockZ)',
+                        description: 'Checks whether a placed Shulker Box block entity is registered at the specified world coordinates.',
+                        params: [
+                            { name: 'world', type: 'World', desc: 'The Bukkit World to inspect.' },
+                            { name: 'blockX', type: 'int', desc: 'The X coordinate of the block.' },
+                            { name: 'blockY', type: 'int', desc: 'The Y coordinate of the block.' },
+                            { name: 'blockZ', type: 'int', desc: 'The Z coordinate of the block.' }
+                        ],
+                        returns: 'true if a Shulker Box block exists at the coordinates, otherwise false.'
+                    }
+                ]
+            },
+            {
+                id: 'itemstack',
+                title: 'ItemStack Operations',
+                subtitle: 'Read, write, add, remove, clear, search, and preview contents stored inside Shulker Box ItemStacks.',
+                methods: [
+                    {
+                        name: 'getContents',
+                        returnType: 'ItemStack[]',
+                        signature: 'public static ItemStack[] getContents(ItemStack shulkerBox)',
+                        description: 'Retrieves all 27 stored items serialized under the "minecraft:shulker_contents" NBT tag of a Shulker Box ItemStack.',
+                        params: [
+                            { name: 'shulkerBox', type: 'ItemStack', desc: 'The Shulker Box ItemStack to inspect.' }
+                        ],
+                        returns: 'An array of stored ItemStacks, or null if shulkerBox is null or not a Shulker Box.'
+                    },
+                    {
+                        name: 'getItem',
+                        returnType: 'ItemStack',
+                        signature: 'public static ItemStack getItem(ItemStack shulkerBox, int slot)',
+                        description: 'Retrieves the item at the specified slot index inside a Shulker Box ItemStack.',
+                        params: [
+                            { name: 'shulkerBox', type: 'ItemStack', desc: 'The Shulker Box ItemStack to inspect.' },
+                            { name: 'slot', type: 'int', desc: 'The slot index (valid range: 0 through 26).' }
+                        ],
+                        returns: 'The ItemStack at the given slot, or null if invalid, out of bounds, or empty.'
+                    },
+                    {
+                        name: 'setContents',
+                        returnType: 'void',
+                        signature: 'public static void setContents(ItemStack shulkerBox, ItemStack[] contents)',
+                        description: 'Replaces the contents of the specified Shulker Box ItemStack in-place and automatically regenerates its hover tooltip.',
+                        params: [
+                            { name: 'shulkerBox', type: 'ItemStack', desc: 'The Shulker Box ItemStack to update.' },
+                            { name: 'contents', type: 'ItemStack[]', desc: 'The new item contents array to store.' }
+                        ],
+                        returns: 'void (no-op if either parameter is null or item is not a Shulker Box).'
+                    },
+                    {
+                        name: 'setItem',
+                        returnType: 'void',
+                        signature: 'public static void setItem(ItemStack shulkerBox, int slot, ItemStack itemStack)',
+                        description: 'Sets the item in the specified slot of a Shulker Box ItemStack and updates its NBT and tooltip.',
+                        params: [
+                            { name: 'shulkerBox', type: 'ItemStack', desc: 'The Shulker Box ItemStack to modify.' },
+                            { name: 'slot', type: 'int', desc: 'The slot index (0 through 26).' },
+                            { name: 'itemStack', type: 'ItemStack', desc: 'The ItemStack to place in the slot, or null to clear it.' }
+                        ],
+                        returns: 'void'
+                    },
+                    {
+                        name: 'addItem',
+                        returnType: 'ItemStack[]',
+                        signature: 'public static ItemStack[] addItem(ItemStack shulkerBox, ItemStack itemStack)',
+                        description: 'Inserts an ItemStack into a Shulker Box ItemStack. Merges into existing similar stacks up to maxStackSize first, then populates empty slots.',
+                        params: [
+                            { name: 'shulkerBox', type: 'ItemStack', desc: 'The target Shulker Box ItemStack.' },
+                            { name: 'itemStack', type: 'ItemStack', desc: 'The ItemStack to insert (cloned internally).' }
+                        ],
+                        returns: 'An empty ItemStack[0] if all items fit, or a 1-element array containing the leftover overflow stack.',
+                        note: 'Automatically calls setContents() to update NBT and tooltip only if at least 1 item was moved.'
+                    },
+                    {
+                        name: 'removeItem (by ItemStack)',
+                        returnType: 'ItemStack[]',
+                        signature: 'public static ItemStack[] removeItem(ItemStack shulkerBox, ItemStack itemStack)',
+                        description: 'Removes a matching quantity of items (compared via isSimilar) from a Shulker Box ItemStack.',
+                        params: [
+                            { name: 'shulkerBox', type: 'ItemStack', desc: 'The Shulker Box ItemStack to remove items from.' },
+                            { name: 'itemStack', type: 'ItemStack', desc: 'Template stack defining material, durability/meta, and amount to remove.' }
+                        ],
+                        returns: 'Empty ItemStack[0] if fully removed, 1-element array with unremoved remainder if partial, or null if inputs/contents are invalid.'
+                    },
+                    {
+                        name: 'removeItem (by Slot)',
+                        returnType: 'ItemStack',
+                        signature: 'public static ItemStack removeItem(ItemStack shulkerBox, int slot)',
+                        description: 'Clears and returns the ItemStack located at a specific slot inside a Shulker Box ItemStack.',
+                        params: [
+                            { name: 'shulkerBox', type: 'ItemStack', desc: 'The Shulker Box ItemStack to modify.' },
+                            { name: 'slot', type: 'int', desc: 'The slot index (0 through 26).' }
+                        ],
+                        returns: 'The removed ItemStack, or null if invalid, out of range, or the slot was empty.'
+                    },
+                    {
+                        name: 'clear',
+                        returnType: 'void',
+                        signature: 'public static void clear(ItemStack shulkerBox)',
+                        description: 'Clears all 27 slots of a Shulker Box ItemStack and updates its tooltip.',
+                        params: [
+                            { name: 'shulkerBox', type: 'ItemStack', desc: 'The Shulker Box ItemStack to clear.' }
+                        ],
+                        returns: 'void'
+                    },
+                    {
+                        name: 'contains (by Material)',
+                        returnType: 'boolean',
+                        signature: 'public static boolean contains(ItemStack shulkerBox, Material material)',
+                        description: 'Checks whether a Shulker Box ItemStack contains at least one item matching the given Material.',
+                        params: [
+                            { name: 'shulkerBox', type: 'ItemStack', desc: 'The Shulker Box ItemStack to inspect.' },
+                            { name: 'material', type: 'Material', desc: 'The Bukkit Material to search for.' }
+                        ],
+                        returns: 'true if at least one matching material is present, otherwise false.'
+                    },
+                    {
+                        name: 'contains (by ItemStack)',
+                        returnType: 'boolean',
+                        signature: 'public static boolean contains(ItemStack shulkerBox, ItemStack target)',
+                        description: 'Checks whether a Shulker Box ItemStack contains at least one item matching the target stack via ItemStack#isSimilar.',
+                        params: [
+                            { name: 'shulkerBox', type: 'ItemStack', desc: 'The Shulker Box ItemStack to inspect.' },
+                            { name: 'target', type: 'ItemStack', desc: 'The target ItemStack to compare against.' }
+                        ],
+                        returns: 'true if a similar item exists inside the box, otherwise false.'
+                    },
+                    {
+                        name: 'preview',
+                        returnType: 'void',
+                        signature: 'public static void preview(ItemStack shulkerBox, Player player)',
+                        description: 'Opens a 27-slot read-only preview GUI inventory displaying the contents of a Shulker Box ItemStack to an online player.',
+                        params: [
+                            { name: 'shulkerBox', type: 'ItemStack', desc: 'The Shulker Box ItemStack to preview.' },
+                            { name: 'player', type: 'Player', desc: 'The online Player who should view the preview GUI.' }
+                        ],
+                        returns: 'void',
+                        note: 'Uses ShulkerInventoryViewHolder with title "<displayName> §r§8| Preview" so clicks are protected.'
+                    }
+                ]
+            },
+            {
+                id: 'block',
+                title: 'Placed Block Operations',
+                subtitle: 'Directly manipulate the live Bukkit Inventory of placed Shulker Box blocks in any world.',
+                methods: [
+                    {
+                        name: 'getInventory',
+                        returnType: 'Inventory',
+                        signature: 'public static Inventory getInventory(World world, int blockX, int blockY, int blockZ)',
+                        description: 'Retrieves the live backing Bukkit Inventory for a placed Shulker Box block at the specified world coordinates.',
+                        params: [
+                            { name: 'world', type: 'World', desc: 'The world containing the block.' },
+                            { name: 'blockX', type: 'int', desc: 'The X coordinate of the block.' },
+                            { name: 'blockY', type: 'int', desc: 'The Y coordinate of the block.' },
+                            { name: 'blockZ', type: 'int', desc: 'The Z coordinate of the block.' }
+                        ],
+                        returns: 'The block\'s live Inventory, or null if no Shulker Box block is registered at those coordinates.'
+                    },
+                    {
+                        name: 'getContents',
+                        returnType: 'ItemStack[]',
+                        signature: 'public static ItemStack[] getContents(World world, int blockX, int blockY, int blockZ)',
+                        description: 'Retrieves all items stored in a placed Shulker Box block at the given coordinates.',
+                        params: [
+                            { name: 'world', type: 'World', desc: 'The world containing the block.' },
+                            { name: 'blockX', type: 'int', desc: 'The X coordinate of the block.' },
+                            { name: 'blockY', type: 'int', desc: 'The Y coordinate of the block.' },
+                            { name: 'blockZ', type: 'int', desc: 'The Z coordinate of the block.' }
+                        ],
+                        returns: 'An array of ItemStacks in the block\'s inventory, or null if no Shulker Box block exists there.'
+                    },
+                    {
+                        name: 'getItem',
+                        returnType: 'ItemStack',
+                        signature: 'public static ItemStack getItem(World world, int blockX, int blockY, int blockZ, int slot)',
+                        description: 'Retrieves the item at the specified slot (0–26) of a placed Shulker Box block.',
+                        params: [
+                            { name: 'world', type: 'World', desc: 'The world containing the block.' },
+                            { name: 'blockX', type: 'int', desc: 'The X coordinate of the block.' },
+                            { name: 'blockY', type: 'int', desc: 'The Y coordinate of the block.' },
+                            { name: 'blockZ', type: 'int', desc: 'The Z coordinate of the block.' },
+                            { name: 'slot', type: 'int', desc: 'The slot index (0 through 26).' }
+                        ],
+                        returns: 'The ItemStack at the slot, or null if out of range or no Shulker Box block exists there.'
+                    },
+                    {
+                        name: 'setContents',
+                        returnType: 'void',
+                        signature: 'public static void setContents(World world, int blockX, int blockY, int blockZ, ItemStack[] contents)',
+                        description: 'Replaces the entire inventory contents of a placed Shulker Box block at the given coordinates.',
+                        params: [
+                            { name: 'world', type: 'World', desc: 'The world containing the block.' },
+                            { name: 'blockX', type: 'int', desc: 'The X coordinate of the block.' },
+                            { name: 'blockY', type: 'int', desc: 'The Y coordinate of the block.' },
+                            { name: 'blockZ', type: 'int', desc: 'The Z coordinate of the block.' },
+                            { name: 'contents', type: 'ItemStack[]', desc: 'The new item contents array to set.' }
+                        ],
+                        returns: 'void'
+                    },
+                    {
+                        name: 'setItem',
+                        returnType: 'void',
+                        signature: 'public static void setItem(World world, int blockX, int blockY, int blockZ, int slot, ItemStack itemStack)',
+                        description: 'Sets the item in the specified slot (0–26) of a placed Shulker Box block.',
+                        params: [
+                            { name: 'world', type: 'World', desc: 'The world containing the block.' },
+                            { name: 'blockX', type: 'int', desc: 'The X coordinate of the block.' },
+                            { name: 'blockY', type: 'int', desc: 'The Y coordinate of the block.' },
+                            { name: 'blockZ', type: 'int', desc: 'The Z coordinate of the block.' },
+                            { name: 'slot', type: 'int', desc: 'The slot index (0 through 26).' },
+                            { name: 'itemStack', type: 'ItemStack', desc: 'The ItemStack to place in the slot, or null to clear it.' }
+                        ],
+                        returns: 'void'
+                    },
+                    {
+                        name: 'addItem',
+                        returnType: 'ItemStack[]',
+                        signature: 'public static ItemStack[] addItem(World world, int blockX, int blockY, int blockZ, ItemStack itemStack)',
+                        description: 'Adds an ItemStack into a placed Shulker Box block\'s live Bukkit Inventory.',
+                        params: [
+                            { name: 'world', type: 'World', desc: 'The world containing the block.' },
+                            { name: 'blockX', type: 'int', desc: 'The X coordinate of the block.' },
+                            { name: 'blockY', type: 'int', desc: 'The Y coordinate of the block.' },
+                            { name: 'blockZ', type: 'int', desc: 'The Z coordinate of the block.' },
+                            { name: 'itemStack', type: 'ItemStack', desc: 'The ItemStack to insert.' }
+                        ],
+                        returns: 'An array of leftover ItemStacks that did not fit (or a 1-element array with a clone of itemStack if no Shulker Box exists there).'
+                    },
+                    {
+                        name: 'removeItem (by ItemStack)',
+                        returnType: 'ItemStack[]',
+                        signature: 'public static ItemStack[] removeItem(World world, int blockX, int blockY, int blockZ, ItemStack itemStack)',
+                        description: 'Removes a matching ItemStack from a placed Shulker Box block\'s inventory.',
+                        params: [
+                            { name: 'world', type: 'World', desc: 'The world containing the block.' },
+                            { name: 'blockX', type: 'int', desc: 'The X coordinate of the block.' },
+                            { name: 'blockY', type: 'int', desc: 'The Y coordinate of the block.' },
+                            { name: 'blockZ', type: 'int', desc: 'The Z coordinate of the block.' },
+                            { name: 'itemStack', type: 'ItemStack', desc: 'The ItemStack to remove.' }
+                        ],
+                        returns: 'An array of ItemStacks that could not be removed (or a clone of itemStack if no inventory exists).'
+                    },
+                    {
+                        name: 'removeItem (by Slot)',
+                        returnType: 'ItemStack',
+                        signature: 'public static ItemStack removeItem(World world, int blockX, int blockY, int blockZ, int slot)',
+                        description: 'Removes and returns the ItemStack at the specified slot (0–26) of a placed Shulker Box block.',
+                        params: [
+                            { name: 'world', type: 'World', desc: 'The world containing the block.' },
+                            { name: 'blockX', type: 'int', desc: 'The X coordinate of the block.' },
+                            { name: 'blockY', type: 'int', desc: 'The Y coordinate of the block.' },
+                            { name: 'blockZ', type: 'int', desc: 'The Z coordinate of the block.' },
+                            { name: 'slot', type: 'int', desc: 'The slot index (0 through 26).' }
+                        ],
+                        returns: 'The removed ItemStack, or null if out of range, empty, or no Shulker Box block exists.'
+                    },
+                    {
+                        name: 'clear',
+                        returnType: 'void',
+                        signature: 'public static void clear(World world, int blockX, int blockY, int blockZ)',
+                        description: 'Clears all items from a placed Shulker Box block\'s inventory.',
+                        params: [
+                            { name: 'world', type: 'World', desc: 'The world containing the block.' },
+                            { name: 'blockX', type: 'int', desc: 'The X coordinate of the block.' },
+                            { name: 'blockY', type: 'int', desc: 'The Y coordinate of the block.' },
+                            { name: 'blockZ', type: 'int', desc: 'The Z coordinate of the block.' }
+                        ],
+                        returns: 'void'
+                    },
+                    {
+                        name: 'contains (by Material)',
+                        returnType: 'boolean',
+                        signature: 'public static boolean contains(World world, int blockX, int blockY, int blockZ, Material material)',
+                        description: 'Checks whether a placed Shulker Box block contains at least one item of the given Material.',
+                        params: [
+                            { name: 'world', type: 'World', desc: 'The world containing the block.' },
+                            { name: 'blockX', type: 'int', desc: 'The X coordinate of the block.' },
+                            { name: 'blockY', type: 'int', desc: 'The Y coordinate of the block.' },
+                            { name: 'blockZ', type: 'int', desc: 'The Z coordinate of the block.' },
+                            { name: 'material', type: 'Material', desc: 'The Material to search for.' }
+                        ],
+                        returns: 'true if the inventory exists and contains the material, otherwise false.'
+                    },
+                    {
+                        name: 'contains (by ItemStack)',
+                        returnType: 'boolean',
+                        signature: 'public static boolean contains(World world, int blockX, int blockY, int blockZ, ItemStack target)',
+                        description: 'Checks whether a placed Shulker Box block contains at least one item matching the target stack.',
+                        params: [
+                            { name: 'world', type: 'World', desc: 'The world containing the block.' },
+                            { name: 'blockX', type: 'int', desc: 'The X coordinate of the block.' },
+                            { name: 'blockY', type: 'int', desc: 'The Y coordinate of the block.' },
+                            { name: 'blockZ', type: 'int', desc: 'The Z coordinate of the block.' },
+                            { name: 'target', type: 'ItemStack', desc: 'The target ItemStack to check for (via containsAtLeast(target, 1)).' }
+                        ],
+                        returns: 'true if the inventory exists and contains at least one matching item, otherwise false.'
+                    }
+                ]
+            },
+            {
+                id: 'events',
+                title: 'Custom Bukkit Events (gg.shulkers.shulkers.api.events)',
+                subtitle: 'Six final Bukkit event classes for placed Shulker Box states, inventory views, crafting, and color dyeing.',
+                methods: [
+                    {
+                        name: 'ShulkerBoxOpenEvent',
+                        returnType: 'Cancellable',
+                        signature: 'public final class ShulkerBoxOpenEvent extends Event implements Cancellable',
+                        description: 'Fired when a player opens a placed Shulker Box block. Supports cancelling the open action.',
+                        params: [
+                            { name: 'getWorld()', type: 'World', desc: 'The world containing the Shulker Box.' },
+                            { name: 'getPlayer()', type: 'Player', desc: 'The player opening the Shulker Box.' },
+                            { name: 'getInventory()', type: 'Inventory', desc: 'The Shulker Box inventory.' },
+                            { name: 'getBlockX / Y / Z()', type: 'int', desc: 'Block coordinates of the Shulker Box.' },
+                            { name: 'getLocation()', type: 'Location', desc: 'Returns a new Location at (world, blockX, blockY, blockZ).' }
+                        ],
+                        returns: 'Cancellable via setCancelled(boolean) / isCancelled().'
+                    },
+                    {
+                        name: 'ShulkerBoxCloseEvent',
+                        returnType: 'Event',
+                        signature: 'public final class ShulkerBoxCloseEvent extends Event',
+                        description: 'Fired when a player closes a placed Shulker Box block.',
+                        params: [
+                            { name: 'getWorld()', type: 'World', desc: 'The world containing the Shulker Box.' },
+                            { name: 'getPlayer()', type: 'Player', desc: 'The player closing the Shulker Box.' },
+                            { name: 'getInventory()', type: 'Inventory', desc: 'The Shulker Box inventory.' },
+                            { name: 'getBlockX / Y / Z()', type: 'int', desc: 'Block coordinates of the Shulker Box.' }
+                        ],
+                        returns: 'Non-cancellable event.'
+                    },
+                    {
+                        name: 'ShulkerBoxInventoryOpenEvent',
+                        returnType: 'Event',
+                        signature: 'public final class ShulkerBoxInventoryOpenEvent extends Event',
+                        description: 'Fired when a Shulker Box inventory is opened for a player.',
+                        params: [
+                            { name: 'getPlayer()', type: 'Player', desc: 'The player opening the inventory.' },
+                            { name: 'getInventory()', type: 'Inventory', desc: 'The opened Shulker Box inventory.' }
+                        ],
+                        returns: 'Non-cancellable event.'
+                    },
+                    {
+                        name: 'ShulkerBoxInventoryCloseEvent',
+                        returnType: 'Event',
+                        signature: 'public final class ShulkerBoxInventoryCloseEvent extends Event',
+                        description: 'Fired when a Shulker Box inventory is closed by a player.',
+                        params: [
+                            { name: 'getPlayer()', type: 'Player', desc: 'The player closing the inventory.' },
+                            { name: 'getInventory()', type: 'Inventory', desc: 'The closed Shulker Box inventory.' }
+                        ],
+                        returns: 'Non-cancellable event.'
+                    },
+                    {
+                        name: 'ShulkerBoxCraftEvent',
+                        returnType: 'Cancellable',
+                        signature: 'public final class ShulkerBoxCraftEvent extends Event implements Cancellable',
+                        description: 'Fired during Shulker Box crafting. Allows inspecting or modifying the result stack and cancelling the craft.',
+                        params: [
+                            { name: 'getPlayer()', type: 'Player', desc: 'The player crafting the Shulker Box.' },
+                            { name: 'getInventory()', type: 'Inventory', desc: 'The crafting inventory.' },
+                            { name: 'getResult() / setResult(ItemStack)', type: 'ItemStack', desc: 'Gets or sets the crafted result stack (setResult also updates slot 0 of the inventory).' },
+                            { name: 'getIngredients()', type: 'ItemStack[]', desc: 'The ingredient stacks used in the recipe.' }
+                        ],
+                        returns: 'Cancellable via setCancelled(boolean) / isCancelled().'
+                    },
+                    {
+                        name: 'ShulkerBoxDyeEvent',
+                        returnType: 'Cancellable',
+                        signature: 'public final class ShulkerBoxDyeEvent extends Event implements Cancellable',
+                        description: 'Fired when dyeing a Shulker Box to a new color. Exposes both the previous and new DyeColor along with crafting/result data.',
+                        params: [
+                            { name: 'getPlayer()', type: 'Player', desc: 'The player dyeing the Shulker Box.' },
+                            { name: 'getInventory()', type: 'Inventory', desc: 'The crafting/dyeing inventory.' },
+                            { name: 'getResult() / setResult(ItemStack)', type: 'ItemStack', desc: 'Gets or sets the resulting dyed Shulker Box stack (setResult also updates slot 0).' },
+                            { name: 'getIngredients()', type: 'ItemStack[]', desc: 'The ingredient stacks used in the dye recipe.' },
+                            { name: 'getPreviousColor()', type: 'DyeColor', desc: 'The original DyeColor of the Shulker Box.' },
+                            { name: 'getNewColor()', type: 'DyeColor', desc: 'The target DyeColor being applied.' }
+                        ],
+                        returns: 'Cancellable via setCancelled(boolean) / isCancelled().'
+                    }
+                ]
+            }
+        ];
+
+        let activeFilter = 'all';
+        let activeExampleIndex = 0;
+
+        function renderMethods() {
+            const container = document.getElementById('api-categories');
+            const query = document.getElementById('api-search').value.trim().toLowerCase();
+            container.innerHTML = '';
+
+            let totalVisible = 0;
+
+            API_CATEGORIES.forEach(category => {
+                if (activeFilter !== 'all' && activeFilter !== 'setup' && activeFilter !== category.id) {
+                    return;
+                }
+
+                const filteredMethods = category.methods.filter(m => {
+                    if (!query) return true;
+                    const haystack = [
+                        m.name,
+                        m.signature,
+                        m.description,
+                        m.returns,
+                        ...m.params.map(p => p.name + ' ' + p.type + ' ' + p.desc)
+                    ].join(' ').toLowerCase();
+                    return haystack.includes(query);
+                });
+
+                if (filteredMethods.length === 0) return;
+                totalVisible += filteredMethods.length;
+
+                const sectionEl = document.createElement('div');
+                sectionEl.className = 'space-y-4';
+
+                sectionEl.innerHTML = `
+                    <div class="border-l-4 border-cyanCore pl-4 py-1">
+                        <h3 class="font-pixel text-base sm:text-lg text-cyan-300">${category.title}</h3>
+                        <p class="text-slate-400 text-xs sm:text-sm">${category.subtitle}</p>
+                    </div>
+                    <div class="grid grid-cols-1 gap-4">
+                        ${filteredMethods.map((method, idx) => renderMethodCard(method, `${category.id}-${idx}`)).join('')}
+                    </div>
+                `;
+
+                container.appendChild(sectionEl);
+            });
+
+            const showSetup = (activeFilter === 'all' || activeFilter === 'setup') && !query;
+            document.getElementById('section-setup').style.display = showSetup ? 'block' : 'none';
+            document.getElementById('section-examples').style.display = showSetup ? 'block' : 'none';
+
+            document.getElementById('visible-count').textContent = `Showing ${totalVisible} entr${totalVisible === 1 ? 'y' : 'ies'}`;
+            document.getElementById('empty-state').classList.toggle('hidden', totalVisible > 0);
+        }
+
+        function renderMethodCard(method, uid) {
+            const safeSig = escapeHtml(method.signature);
+            return `
+                <article class="cyan-card rounded-lg p-4 sm:p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <span class="px-2 py-0.5 rounded bg-cyan-950 border border-cyan-700/70 text-cyan-300 font-mono text-xs font-semibold">
+                                ${escapeHtml(method.returnType)}
+                            </span>
+                            <h4 class="font-mono text-sm sm:text-base font-bold text-white">
+                                ${escapeHtml(method.name)}
+                            </h4>
+                        </div>
+                        <button
+                            onclick="copyText('${escapeJs(method.signature)}', 'Signature copied!')"
+                            class="self-start sm:self-auto px-2.5 py-1 rounded bg-[#0c1a2e] hover:bg-cyanCore/25 border border-cyanCore/50 text-cyan-200 font-mono text-[11px] transition cursor-pointer">
+                            Copy Signature
+                        </button>
+                    </div>
+
+                    <div class="bg-[#04060a] border border-cyan-950/90 rounded-md px-3.5 py-2.5 mb-3 overflow-x-auto">
+                        <code class="font-mono text-xs sm:text-[13px] text-cyan-200 whitespace-nowrap">${safeSig}</code>
+                    </div>
+
+                    <p class="text-slate-300 text-xs sm:text-sm leading-relaxed mb-4">
+                        ${escapeHtml(method.description)}
+                    </p>
+
+                    <div class="overflow-x-auto rounded-md border border-cyan-950/80 mb-3">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-[#070d18] text-cyan-300 font-pixel text-[10px] border-b border-cyan-950">
+                                    <th class="py-2 px-3">Parameter / Member</th>
+                                    <th class="py-2 px-3">Type</th>
+                                    <th class="py-2 px-3">Description</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-cyan-950/50 bg-[#050810]">
+                                ${method.params.map(p => `
+                                    <tr>
+                                        <td class="py-2 px-3 font-mono text-cyan-200 font-medium whitespace-nowrap">${escapeHtml(p.name)}</td>
+                                        <td class="py-2 px-3 font-mono text-sky-400 whitespace-nowrap">${escapeHtml(p.type)}</td>
+                                        <td class="py-2 px-3 text-slate-300">${escapeHtml(p.desc)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-400 pt-1">
+                        <div>
+                            <span class="font-mono text-cyan-400 font-semibold">Returns / Notes:</span>
+                            <span class="text-slate-300">${escapeHtml(method.returns)}</span>
+                        </div>
+                        ${method.note ? `
+                            <div class="text-[11px] text-amber-300/90 bg-amber-950/30 border border-amber-800/40 px-2.5 py-1 rounded">
+                                Note: ${escapeHtml(method.note)}
+                            </div>
+                        ` : ''}
+                    </div>
+                </article>
+            `;
+        }
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => {
+                    b.classList.remove('active', 'border-cyanCore', 'bg-cyanCore/20', 'text-white');
+                    b.classList.add('border-cyan-900/80', 'bg-[#0a101b]', 'text-slate-300');
+                });
+                btn.classList.add('active', 'border-cyanCore', 'bg-cyanCore/20', 'text-white');
+                btn.classList.remove('border-cyan-900/80', 'bg-[#0a101b]', 'text-slate-300');
+
+                activeFilter = btn.dataset.filter;
+                renderMethods();
+            });
+        });
+
+        const searchInput = document.getElementById('api-search');
+        const clearBtn = document.getElementById('clear-search');
+
+        searchInput.addEventListener('input', () => {
+            clearBtn.classList.toggle('hidden', searchInput.value.length === 0);
+            renderMethods();
+        });
+
+        clearBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            clearBtn.classList.add('hidden');
+            renderMethods();
+            searchInput.focus();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && document.activeElement === searchInput) {
+                searchInput.value = '';
+                clearBtn.classList.add('hidden');
+                renderMethods();
+            }
+        });
+
+        function resetFilters() {
+            searchInput.value = '';
+            clearBtn.classList.add('hidden');
+            document.querySelector('[data-filter="all"]').click();
+        }
+
+        function switchExample(index) {
+            activeExampleIndex = index;
+            [0, 1, 2, 3].forEach(i => {
+                const tab = document.getElementById(`ex-tab-${i}`);
+                const panel = document.getElementById(`ex-panel-${i}`);
+                if (i === index) {
+                    tab.classList.add('bg-cyanCore/20', 'border-cyanCore', 'text-white');
+                    tab.classList.remove('bg-[#0a101b]', 'border-cyan-900/70', 'text-slate-400');
+                    panel.classList.remove('hidden');
+                } else {
+                    tab.classList.remove('bg-cyanCore/20', 'border-cyanCore', 'text-white');
+                    tab.classList.add('bg-[#0a101b]', 'border-cyan-900/70', 'text-slate-400');
+                    panel.classList.add('hidden');
+                }
+            });
+        }
+
+        function copyCode(elementId) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            copyText(el.innerText, 'Code snippet copied to clipboard!');
+        }
+
+        function copyActiveExample() {
+            copyCode(`ex-code-${activeExampleIndex}`);
+        }
+
+        function copyText(text, message) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(message || 'Copied!');
+            } catch (err) {
+                showToast('Unable to copy automatically.');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2400);
+        }
+
+        function spawnParticles(containerId, count) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            const colors = ['#28a7ff', '#165eb8', '#0d3b78', '#52b8ff'];
+            const sizes = [4, 6, 8, 12, 16];
+
+            for (let i = 0; i < count; i++) {
+                const sq = document.createElement('div');
+                const size = sizes[Math.floor(Math.random() * sizes.length)];
+                sq.className = 'pixel-particle';
+                sq.style.width = `${size}px`;
+                sq.style.height = `${size}px`;
+                sq.style.left = `${Math.random() * 98}%`;
+                sq.style.top = `${Math.random() * 85}%`;
+                sq.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                sq.style.opacity = (0.2 + Math.random() * 0.55).toFixed(2);
+                sq.style.animationDelay = `${(Math.random() * 4).toFixed(2)}s`;
+                container.appendChild(sq);
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function escapeJs(str) {
+            return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            spawnParticles('top-particles', 26);
+            spawnParticles('bottom-particles', 16);
+            renderMethods();
+        });
+    </script>
+</body>
+</html>
